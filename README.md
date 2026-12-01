@@ -378,6 +378,17 @@ Play Store distribution.
 
 ---
 
+## Acknowledgements
+
+- [Inter](https://github.com/rsms/inter) — Application typography.
+- [Roboto Mono](https://github.com/googlefonts/RobotoMono) — Supporting typography.
+- [Lucide](https://lucide.dev/) — Interface iconography.
+
+See [Third-Party Notices](THIRD_PARTY_NOTICES.md)
+for applicable asset licenses and acknowledgements.
+
+---
+
 ## Author
 
 **Prabesh Kumar Sah**
