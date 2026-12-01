@@ -23,15 +23,41 @@ application's requirements.
 
 ### Light Theme
 
-| Home | Education | Experience | Projects | About |
-| :---: | :---: | :---: | :---: | :---: |
-| <img src="screenshots/light/light-home.png" width="180" alt="Home - Light"/> | <img src="screenshots/light/light-education.png" width="180" alt="Education - Light"/> | <img src="screenshots/light/light-experience.png" width="180" alt="Experience - Light"/> | <img src="screenshots/light/light-projects.png" width="180" alt="Projects - Light"/> | <img src="screenshots/light/light-about.png" width="180" alt="About - Light"/> |
+<table>
+  <tr>
+    <th>Home</th>
+    <th>Education</th>
+    <th>Experience</th>
+    <th>Projects</th>
+    <th>About</th>
+  </tr>
+  <tr>
+    <td><img src="screenshots/light/light-home.png" width="180" alt="Home Light"/></td>
+    <td><img src="screenshots/light/light-education.png" width="180" alt="Education Light"/></td>
+    <td><img src="screenshots/light/light-experience.png" width="180" alt="Experience Light"/></td>
+    <td><img src="screenshots/light/light-projects.png" width="180" alt="Projects Light"/></td>
+    <td><img src="screenshots/light/light-about.png" width="180" alt="About Light"/></td>
+  </tr>
+</table>
 
 ### Dark Theme
 
-| Home | Education | Experience | Projects | About |
-| :---: | :---: | :---: | :---: |
-| <img src="screenshots/dark/dark-home.png" width="180" alt="Home - Dark"/> | <img src="screenshots/dark/dark-education.png" width="180" alt="Education - Dark"/> | <img src="screenshots/dark/dark-experience.png" width="180" alt="Experience - Dark"/> | <img src="screenshots/dark/dark-projects.png" width="180" alt="Projects - Dark"/> | <img src="screenshots/dark/dark-about.png" width="180" alt="About - Dark"/> |
+<table>
+  <tr>
+    <th>Home</th>
+    <th>Education</th>
+    <th>Experience</th>
+    <th>Projects</th>
+    <th>About</th>
+  </tr>
+  <tr>
+    <td><img src="screenshots/dark/dark-home.png" width="180" alt="Home Dark"/></td>
+    <td><img src="screenshots/dark/dark-education.png" width="180" alt="Education Dark"/></td>
+    <td><img src="screenshots/dark/dark-experience.png" width="180" alt="Experience Dark"/></td>
+    <td><img src="screenshots/dark/dark-projects.png" width="180" alt="Projects Dark"/></td>
+    <td><img src="screenshots/dark/dark-about.png" width="180" alt="About Dark"/></td>
+  </tr>
+</table>
 
 ---
 
