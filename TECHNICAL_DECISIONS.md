@@ -1,286 +1,483 @@
-# DevProfile Technical Decisions
+# Technical Decisions
 
-## Decision Log
+## Overview
 
----
+This document records the engineering decisions behind
+the implemented Portfolio application.
 
-### Decision 1: Figma as Design Source of Truth
-
-**Date:** 2026-11-03
-**Decision:** Approved Figma design is the visual and product source of truth for this application
-
-**Alternatives Considered:**
-- Design from scratch without reference
-- Use generic Material 3 design
-- Copy other portfolio designs
-
-**Reason for Chosen Approach:**
-- Provides concrete visual specification
-- Ensures design consistency
-- Approved design represents product vision
-- Reduces design ambiguity
-
-**Trade-offs:**
-- Must follow Figma specifications exactly
-- Less design flexibility during implementation
-- Clear visual target to achieve
+Decisions are based on the actual requirements of the project
+rather than the adoption of technologies for demonstration alone.
 
 ---
 
-### Decision 2: Five Primary Destinations
+## Decision 1: Kotlin and Jetpack Compose
 
-**Date:** 2026-11-03
-**Decision:** Five primary destinations in exact order: Home, Education, Experience, Projects, About
+### Decision
 
-**Alternatives Considered:**
-- Four destinations (original plan)
-- Six or more destinations
-- Different ordering
+Build the application using Kotlin and Jetpack Compose.
 
-**Reason for Chosen Approach:**
-- Matches approved Figma design
-- Covers all portfolio aspects
-- Logical progression from personal to professional
-- Home as start destination
+### Alternatives
 
-**Trade-offs:**
-- More screens to implement than original 4
-- More navigation complexity
-- More comprehensive portfolio coverage
+- XML-based Android Views.
+- Fragment-based UI architecture.
+- Cross-platform UI frameworks.
 
----
+### Rationale
 
-### Decision 3: Generic ProjectId-Based Nested Navigation
+- Declarative UI development.
+- Natural integration with Kotlin.
+- Composable and reusable UI components.
+- Convenient state-driven rendering.
+- Compose previews for visual development.
 
-**Date:** 2026-11-03
-**Decision:** Nested project destinations accept generic projectId, not Flow-specific
+### Trade-offs
 
-**Alternatives Considered:**
-- Hardcode Flow-specific routes
-- No nested navigation
-- Different navigation pattern per project
-
-**Reason for Chosen Approach:**
-- Allows future projects to be added
-- Architecturally sound
-- Not tied to single project
-- Scalable design
-
-**Trade-offs:**
-- Slightly more complex than hardcoded
-- Requires generic implementation
-- Better long-term architecture
+Compose requires an understanding of state management,
+recomposition and layout behavior.
 
 ---
 
-### Decision 4: Feature-Oriented Package Structure
+## Decision 2: Single-Module Application
 
-**Date:** 2026-11-03
-**Decision:** Use feature-oriented packages (home, education, experience, projects, about)
+### Decision
 
-**Alternatives Considered:**
-- UI-centric packages (screens, components)
-- Layer-oriented packages (ui, data, domain)
-- Flat package structure
+Maintain a single Android application module.
 
-**Reason for Chosen Approach:**
-- Clear feature boundaries
-- Easier to navigate
-- Scales better than UI-centric packages
-- Aligns with feature development
+### Alternatives
 
-**Trade-offs:**
-- Different from some Android conventions
-- Requires understanding of feature boundaries
-- Better for this scale
+- Feature-based Gradle modules.
+- Separate core and feature modules.
+- Multi-layer modular architecture.
 
----
+### Rationale
 
-### Decision 5: Pragmatic MVVM/UDF
+- Small and clearly defined application scope.
+- Limited dependency complexity.
+- Simpler build configuration.
+- Easier project navigation and maintenance.
 
-**Date:** 2026-11-03
-**Decision:** Use pragmatic MVVM with unidirectional data flow, avoid unnecessary Clean Architecture ceremony
+### Trade-offs
 
-**Alternatives Considered:**
-- Full Clean Architecture with domain/use-case layers
-- No architecture, just UI
-- MVVM without UDF
+Multi-module isolation may become valuable if the
+application grows substantially.
 
-**Reason for Chosen Approach:**
-- MVVM + UDF provides clear state management
-- Avoids unnecessary abstraction layers
-- Simpler for this scale
-- Still demonstrates architectural knowledge
-
-**Trade-offs:**
-- Less abstraction than full Clean Architecture
-- Harder to scale to very large apps
-- Appropriate for portfolio scale
+For the current scope, a single module is sufficient.
 
 ---
 
-### Decision 6: Static Data Does Not Require Repository/Domain Layers
+## Decision 3: Type-Safe Navigation Compose
 
-**Date:** 2026-11-03
-**Decision:** Static portfolio content in simple data classes, no repository or domain layers
+### Decision
 
-**Alternatives Considered:**
-- Repository pattern for all data
-- Domain layer with use cases
-- Clean Architecture with multiple layers
+Represent navigation destinations using a sealed
+Kotlin interface and serializable destination objects.
 
-**Reason for Chosen Approach:**
-- Static content doesn't require data fetching or transformation
-- Repository adds unnecessary abstraction for static data
-- Simpler codebase easier to understand
-- Add layers only when they solve actual problems
+### Alternatives
 
-**Trade-offs:**
-- Less abstraction than full Clean Architecture
-- Harder to add remote data later (but can add when needed)
-- Simpler is better for this scale
+- String-based navigation routes.
+- Manually constructed route arguments.
+- Fragment-based navigation.
 
----
+### Rationale
 
-### Decision 7: Persistent Three-State Theme Preference Requires DataStore
+- Type-safe destination references.
+- Reduced reliance on string constants.
+- Centralized destination definitions.
+- Clear navigation graph structure.
+- Integration with Kotlin Serialization.
 
-**Date:** 2026-11-03
-**Decision:** DataStore required for SYSTEM/LIGHT/DARK theme preference persistence
+### Trade-offs
 
-**Alternatives Considered:**
-- No theme persistence
-- SharedPreferences
-- In-memory only
+Requires serialization support and familiarity with
+type-safe navigation APIs.
 
-**Reason for Chosen Approach:**
-- Persistent user state requires DataStore
-- System theme support requires Android integration
-- Modern replacement for SharedPreferences
-- Required for MVP theme preference
-
-**Trade-offs:**
-- Adds DataStore dependency
-- More complex than in-memory
-- Required for proper theme persistence
+The additional configuration is justified by improved
+navigation correctness and maintainability.
 
 ---
 
-### Decision 8: Per-Tab Navigation/Scroll Restoration
+## Decision 4: Centralized Top-Level Navigation
 
-**Date:** 2026-11-03
-**Decision:** Preserve scroll position independently for each primary destination
+### Decision
 
-**Alternatives Considered:**
-- No scroll restoration
-- Single scroll position for all tabs
-- Only restore on back navigation
+Centralize primary destination navigation through
+a shared NavHostController extension.
 
-**Reason for Chosen Approach:**
-- Better user experience
-- Each tab has independent content
-- Standard navigation behavior
-- Demonstrates lifecycle knowledge
+### Alternatives
 
-**Trade-offs:**
-- More complex state management
-- Requires tracking per-tab state
-- Better UX
+- Implement navigation options independently in every screen.
+- Navigate directly without back stack configuration.
+- Create separate navigation controllers for each screen.
 
----
+### Rationale
 
-### Decision 9: Reusable Components Extracted After Demonstrated Repetition
+A shared navigation function ensures consistent
+behavior across bottom navigation and screen-level links.
 
-**Date:** 2026-11-03
-**Decision:** Extract reusable components only after repetition is demonstrated, not upfront
+The implementation uses:
 
-**Alternatives Considered:**
-- Pre-build complete design system
-- Extract all components immediately
-- No reusable components
+- Active-destination checks.
+- `popUpTo`
+- `saveState`
+- `launchSingleTop`
+- `restoreState`
 
-**Reason for Chosen Approach:**
-- Avoids premature abstraction
-- Components extracted based on actual need
-- Simpler initial implementation
-- Reduces unnecessary complexity
+### Trade-offs
 
-**Trade-offs:**
-- May have some duplication initially
-- Refactoring required later
-- Better learning progression
+Requires careful definition of the intended back stack behavior.
+
+Centralization reduces duplicated navigation logic
+and makes the behavior easier to reason about.
 
 ---
 
-### Decision 10: Accessibility and Adaptive Layout Are Implementation Requirements
+## Decision 5: Derive Bottom Navigation Selection
 
-**Date:** 2026-11-03
-**Decision:** Accessibility and adaptive layout are required, not optional
+### Decision
 
-**Alternatives Considered:**
-- Accessibility as afterthought
-- Single layout only
-- No adaptive design
+Derive the selected bottom navigation destination
+from the current NavController back stack entry.
 
-**Reason for Chosen Approach:**
-- Required for professional apps
-- Demonstrates inclusive design
-- Required for release readiness
-- Common interview topic
+### Alternatives
 
-**Trade-offs:**
-- More implementation effort
-- More testing required
-- Professional quality
+- Maintain a separate selected-tab index.
+- Store selection independently in each screen.
+- Manually synchronize selection after every navigation action.
 
----
+### Rationale
 
-### Decision 11: Flow Missing URLs Must Remain Missing
+The NavController already owns the active destination.
 
-**Date:** 2026-11-03
-**Decision:** Do not invent fake URLs, build percentages, achievements, or metrics for Flow
+Deriving selection from navigation state prevents
+independent UI state from becoming inconsistent
+with the actual displayed screen.
 
-**Alternatives Considered:**
-- Add fake demo URLs
-- Add fake GitHub links
-- Add fake Play Store listings
-- Add fake build percentages
+### Trade-offs
 
-**Reason for Chosen Approach:**
-- Honesty in portfolio
-- No fake content
-- Flow data truth must be preserved
-- Professional integrity
-
-**Trade-offs:**
-- Less impressive without fake data
-- Honest representation
-- Professional integrity maintained
+The application must correctly match navigation
+destinations against the configured bottom navigation items.
 
 ---
 
-### Decision 12: Interactive Demonstrations Only Where Product Design Requires
+## Decision 6: Navigation Through Callbacks
 
-**Date:** 2026-11-03
-**Decision:** Add interactive demonstrations only where product design actually requires them
+### Decision
 
-**Alternatives Considered:**
-- Generic interactive demos for all concepts
-- No interactive demonstrations
-- Many demos from the start
+Expose navigation callbacks from screen composables
+instead of passing NavController directly.
 
-**Reason for Chosen Approach:**
-- Adds value only where needed
-- Avoids unnecessary complexity
-- Product-driven approach
-- Focus on actual requirements
+### Alternatives
 
-**Trade-offs:**
-- Fewer demonstrations
-- More targeted value
-- Less unnecessary complexity
+- Pass NavController into every screen.
+- Create a separate controller for each screen.
+- Embed destination navigation throughout UI components.
+
+### Rationale
+
+- Reduces coupling between UI and navigation.
+- Keeps composables focused on presentation.
+- Improves component reuse.
+- Simplifies Compose previews.
+- Centralizes navigation responsibilities.
+
+### Trade-offs
+
+Callbacks require explicit parameter wiring between
+the navigation graph and destination composables.
 
 ---
 
-## Future Decisions
+## Decision 7: Compose State and State Hoisting
 
-This section will be updated as new technical decisions are made during implementation.
+### Decision
+
+Manage the selected appearance preference at the
+application level using Compose state.
+
+### Alternatives
+
+- ViewModel with StateFlow.
+- Independent theme state in every screen.
+- Global mutable singleton state.
+
+### Rationale
+
+The application has limited mutable state.
+
+Theme selection is shared across destinations,
+while navigation state is managed by NavController.
+
+State hoisting provides a single source of truth
+without additional screen-state abstractions.
+
+### Trade-offs
+
+A dedicated ViewModel could become appropriate if
+application-level logic or asynchronous state grows.
+
+It is not required for the current implementation.
+
+---
+
+## Decision 8: SharedPreferences for Theme Persistence
+
+### Decision
+
+Persist the selected appearance mode using SharedPreferences.
+
+### Alternatives
+
+- In-memory Compose state only.
+- Preferences DataStore.
+- Room database.
+
+### Rationale
+
+The application stores one small enum-based preference.
+
+SharedPreferences satisfies the persistence requirement
+without introducing additional dependencies or reactive
+data-stream management.
+
+### Trade-offs
+
+SharedPreferences does not provide the transactional
+and reactive capabilities of DataStore.
+
+DataStore would be a suitable alternative for a larger
+or more complex preference-management system.
+
+For the current requirement, SharedPreferences is sufficient.
+
+---
+
+## Decision 9: Static Data Without Repository Layers
+
+### Decision
+
+Represent portfolio content through Kotlin data classes
+and static collections.
+
+### Alternatives
+
+- Repository abstraction.
+- Remote API.
+- Local database.
+- Domain and use-case layers.
+
+### Rationale
+
+Portfolio content is known at build time.
+
+There is no requirement for:
+
+- Remote fetching.
+- Local database queries.
+- Synchronization.
+- Complex data transformation.
+- Offline caching.
+
+A repository would introduce indirection without
+solving an existing application problem.
+
+### Trade-offs
+
+Updating portfolio content requires modifying the
+application source and rebuilding it.
+
+This is acceptable for a personal portfolio project.
+
+---
+
+## Decision 10: Shared Theme and Visual Design Tokens
+
+### Decision
+
+Use shared color definitions and typography resources
+across all five screens.
+
+### Alternatives
+
+- Independent colors inside each screen.
+- Unmodified default Material 3 styling.
+- A separate design-system module.
+
+### Rationale
+
+- Consistent visual appearance.
+- Support for light and dark themes.
+- Reduced duplication of color values.
+- Easier maintenance of application-wide styling.
+- Alignment with the Figma design.
+
+### Trade-offs
+
+Some screen-specific presentation helpers remain local.
+
+Components should be generalized when meaningful
+reuse is established rather than through premature abstraction.
+
+---
+
+## Decision 11: Reusable Compose Components
+
+### Decision
+
+Extract reusable components where common UI behavior
+or repeated presentation warrants it.
+
+### Examples
+
+- Top bar.
+- Bottom navigation.
+- Project showcase card.
+- Card containers.
+- Technology tags.
+- Section headings.
+- Theme-aware UI elements.
+
+### Rationale
+
+- Consistent presentation.
+- Improved readability.
+- Reduced duplication where practical.
+- Smaller and more focused composable responsibilities.
+
+### Trade-offs
+
+Over-generalized components can introduce unnecessary
+parameters and make simple layouts harder to understand.
+
+Component abstraction is guided by actual usage.
+
+---
+
+## Decision 12: Native Android Contact Integration
+
+### Decision
+
+Use implicit Android intents to support email,
+phone and LinkedIn contact actions.
+
+### Alternatives
+
+- Implement in-app email functionality.
+- Embed a WebView.
+- Integrate external service SDKs.
+
+### Rationale
+
+- Reuses existing Android applications.
+- Avoids unnecessary dependencies.
+- Does not require direct calling permissions.
+- Keeps contact behavior aligned with platform conventions.
+
+### Trade-offs
+
+The available action handlers depend on the applications
+installed on the device.
+
+Unavailable handlers must be handled gracefully.
+
+---
+
+## Decision 13: Edge-to-Edge System Bar Integration
+
+### Decision
+
+Use edge-to-edge rendering with system bar appearance
+derived from the active application theme.
+
+### Rationale
+
+- Consistent modern Android presentation.
+- Readable status and navigation bar indicators.
+- Correct icon appearance in both visual themes.
+
+### Trade-offs
+
+Edge-to-edge layouts require appropriate handling of
+system insets and content clearance.
+
+---
+
+## Decision 14: Figma-Based UI Development
+
+### Decision
+
+Use the approved Figma design as the primary visual reference.
+
+### Rationale
+
+- Clear visual direction.
+- Consistent spacing and typography.
+- Defined component appearance.
+- Improved design-to-development workflow.
+
+### Trade-offs
+
+Some design adjustments were made during implementation
+to reflect the actual application scope.
+
+The Portfolio application replaces the originally proposed
+expense-tracker showcase.
+
+Only implemented projects and capabilities are presented
+as completed work.
+
+---
+
+## Decision 15: Keep the Scope Appropriate
+
+### Decision
+
+Complete the application as a personal portfolio project
+without unnecessary production infrastructure.
+
+### Technologies Not Introduced
+
+- Hilt.
+- Room.
+- Retrofit.
+- ViewModel-based screen architecture.
+- StateFlow-based application state.
+- Clean Architecture domain and use-case layers.
+- Multi-module architecture.
+- Background synchronization.
+
+### Rationale
+
+The application is primarily static and has
+minimal business logic.
+
+Each technology should be selected because it solves
+a concrete engineering problem.
+
+Adding unnecessary architecture solely to increase the
+number of technologies listed would reduce maintainability.
+
+### Trade-offs
+
+Additional infrastructure may become appropriate if
+the application's requirements change.
+
+---
+
+## Engineering Summary
+
+The project demonstrates:
+
+- Type-safe Android navigation.
+- Centralized back stack management.
+- Destination state restoration.
+- Declarative Compose UI development.
+- State hoisting and unidirectional data flow.
+- Persistent appearance preferences.
+- Reusable and theme-aware UI components.
+- Native Android intent integration.
+- Pragmatic architectural decision-making.
+
+The goal is not maximum architectural complexity.
+
+The goal is an implementation whose complexity
+is proportional to its requirements.

@@ -1,717 +1,422 @@
-# DevProfile Architecture
+# Application Architecture
 
-## Design Source of Truth
+## Overview
 
-**Approved Figma design** is the visual and product source of truth for this application.
+Portfolio is a single-module native Android application built
+using Kotlin, Jetpack Compose and Material 3.
 
-## Recommended Architecture
+The application presents professional experience, education,
+technical skills, achievements and personal projects through
+a consistent, theme-aware user interface.
 
-**Pragmatic MVVM with Unidirectional Data Flow (UDF)**
+The architecture prioritizes simplicity, maintainability,
+type safety and separation of responsibilities.
 
-### Why Pragmatic MVVM + UDF?
+Since the application primarily displays static content,
+additional architectural layers are intentionally avoided.
 
-**MVVM Benefits:**
-- Separation of Concerns: UI logic separate from business logic
-- Testability: ViewModels easily unit tested
-- Lifecycle Awareness: ViewModel survives configuration changes
-- State Management: Single source of truth for screen state
+## Architecture Principles
 
-**Unidirectional Data Flow Benefits:**
-- Predictability: State flows in one direction
-- Debuggability: Easy to trace state changes
-- Maintainability: Clear data flow prevents spaghetti code
-- Compose Alignment: Compose's recomposition model aligns with UDF
+- Single source of truth for navigation and theme state.
+- Unidirectional data flow through state hoisting.
+- Declarative and reusable Compose components.
+- Type-safe navigation using Kotlin Serialization.
+- Separation of static content from presentation.
+- Shared visual design tokens.
+- Dependencies and abstractions introduced only when justified.
 
-**Pragmatic Approach:**
-- Avoid unnecessary Clean Architecture ceremony
-- Do NOT introduce by default: Room, Retrofit, Hilt, Paging, WorkManager, domain/use-case layers, repository layers for static data
-- Use MVVM + UDF where mutable state exists
-- Static content in simple data classes, no repositories
+## Technology Stack
 
----
+| Technology | Purpose |
+|------------|---------|
+| Kotlin | Primary programming language |
+| Jetpack Compose | Declarative UI |
+| Material 3 | UI components and theming |
+| Navigation Compose | Screen navigation and back stack management |
+| Kotlin Serialization | Type-safe navigation destinations |
+| SharedPreferences | Persistent theme preference |
+| Android SDK | Application lifecycle and external intents |
+| Gradle Kotlin DSL | Build configuration |
+| Figma | Visual design reference |
 
-## Technology Classification
+## High-Level Architecture
 
-### Essential (Must Have)
-1. **Kotlin** - Primary language (already in project)
-2. **Jetpack Compose** - UI framework (already in project)
-3. **Material 3** - Design system (already in project)
-4. **Navigation Compose** - Navigation (need to add)
-5. **ViewModel** - State management (need to add where mutable state exists)
-6. **StateFlow** - Reactive state (need to add where mutable state exists)
-7. **Kotlin Coroutines** - Async operations (need to add where async operations exist)
-8. **DataStore** - Preference storage for SYSTEM/LIGHT/DARK theme preference (required for persistent theme)
+```mermaid
+flowchart TD
+    A[MainActivity] --> B[PortfolioTheme]
+    B --> C[PortfolioApp]
+    C --> D[BottomNavigationBar]
+    C --> E[PortfolioNavHost]
+    D -->|Navigation events| E
 
-**Why Essential:**
-- Core to modern Android development
-- Required for professional portfolio
-- Demonstrates fundamental Android skills
-- DataStore required for persistent theme preference
+    E --> F[HomeScreen]
+    E --> G[EducationScreen]
+    E --> H[ExperienceScreen]
+    E --> I[ProjectsScreen]
+    E --> J[AboutScreen]
 
----
+    K[Static Portfolio Data] --> E
+    L[Data Models] --> K
 
-### Recommended (Strong Value for This Project)
-1. **SavedStateHandle** - State restoration for nested project navigation (projectId, entry origin)
-
-**Why Recommended:**
-- Essential for robust state restoration
-- Demonstrates lifecycle knowledge
-- Required for nested navigation state
-
-**When to Add:**
-- SavedStateHandle: When implementing nested project navigation
-
----
-
-### Conditional (Add Only If Justified)
-1. **Room** - Local persistence (only if adding user-generated content or CMS sync)
-2. **Retrofit** - Networking (only if fetching from remote API)
-3. **Hilt** - Dependency injection (only if dependency graph becomes complex)
-4. **Paging** - Pagination (only if 50+ items)
-5. **WorkManager** - Background work (only if implementing sync)
-
-**Why Conditional:**
-- Not needed for static portfolio content
-- Would add unnecessary complexity
-- Can be added later if requirements change
-
----
-
-### Not Required (Avoid)
-1. **LiveData** - StateFlow is superior for Compose
-2. **RxJava** - Coroutines are the modern standard
-3. **Data Binding** - Compose replaces this
-4. **Fragment** - Compose Navigation replaces this
-5. **SharedPreferences** - DataStore is the modern replacement
-6. **Repository layers for static portfolio data** - Unnecessary abstraction
-7. **Domain/use-case layers** - Unnecessary abstraction for static data
-8. **Fake loading/error states** - No fake content
-
-**Why Not Required:**
-- Older or redundant technologies
-- Compose has modern alternatives
-- Would demonstrate outdated knowledge
-- Unnecessary abstraction for static data
-
----
-
-## ViewModel vs Repository/Database Distinction
-
-### Core Principles
-
-**1. ViewModel: Owner of Screen UI State**
-- **Responsibility:** Manages state for a single screen
-- **Scope:** Screen-level (survives configuration changes)
-- **Data Source:** Receives data from repositories or generates data locally
-- **State Type:** UI state (what the screen displays)
-- **Lifecycle:** Created when screen is created, cleared when screen is finished
-
-**Example:**
-```kotlin
-class ProjectsViewModel(
-    private val projectRepository: ProjectRepository
-) : ViewModel() {
-    // UI state - what the screen displays
-    private val _uiState = MutableStateFlow<ProjectsUiState>(ProjectsUiState())
-    val uiState: StateFlow<ProjectsUiState> = _uiState.asStateFlow()
-    
-    // Screen-level business logic
-    fun onSearchQueryChanged(query: String) {
-        // Update UI state based on search
-    }
-}
+    M[SharedPreferences] <-->|Theme preference| A
+    J -->|Theme selection| A
+    J -->|Contact actions| N[Android Intents]
 ```
 
-**2. Repository/Database: Source of Application Data**
-- **Responsibility:** Provides application data (business data)
-- **Scope:** Application-level (singleton, shared across screens)
-- **Data Source:** Database, API, file system, or in-memory
-- **Data Type:** Domain data (projects, case studies, decisions)
-- **Lifecycle:** Application lifetime
+The application entry point manages appearance preferences,
+while PortfolioApp manages the application shell and navigation.
 
-**Example:**
-```kotlin
-class ProjectRepository(
-    private val localDataSource: LocalDataSource,
-    private val remoteDataSource: RemoteDataSource
-) {
-    // Domain data - what the application stores
-    fun getProjects(): Flow<List<Project>> {
-        // Combine local and remote data
-    }
-}
-```
-
-**3. Separation of Concerns**
-- **ViewModel:** Manages UI state (loading, error, filtered lists)
-- **Repository:** Manages domain data (projects, case studies, decisions)
-- **Database:** Persists domain data (if needed)
-- **UI:** Displays UI state, sends events to ViewModel
-
-**Data Flow:**
-```
-UI Event (user action)
-    ↓
-ViewModel (processes event, updates UI state)
-    ↓
-Repository (if data needed, fetches domain data)
-    ↓
-Database/API (returns domain data)
-    ↓
-Repository (transforms domain data)
-    ↓
-ViewModel (updates UI state with domain data)
-    ↓
-UI (recomposes with new UI state)
-```
-
-**Key Distinction:**
-- **UI State:** Transient, screen-specific (search query, filter selection, loading status)
-- **Domain Data:** Persistent, application-wide (projects, case studies, technical decisions)
-
-**When Repository Is Not Needed:**
-- For static content (no data fetching or transformation)
-- For simple apps with no data layer
-- For this MVP: Static content in data classes, no repository needed
-
----
-
-## UI State: Sealed Classes vs Data Classes
-
-### Sealed Classes for UI State
-
-**When to Use:**
-- When UI has distinct, mutually exclusive states
-- When states carry different data
-- When exhaustive handling is beneficial
-
-**Example:**
-```kotlin
-sealed class ProjectsUiState {
-    data object Loading : ProjectsUiState()
-    data class Success(val projects: List<Project>) : ProjectsUiState()
-    data class Error(val message: String) : ProjectsUiState()
-}
-```
-
-**Advantages:**
-- Type-safe exhaustive when expressions
-- Each state can carry different data
-- Clear state transitions
-- Compiler ensures all states are handled
-
-**Disadvantages:**
-- More verbose for simple cases
-- Overkill for states that always have the same shape
-
-**Appropriate For:**
-- Screens with loading/success/error states
-- Screens with distinct modes (empty, content, error)
-- Screens where states have different data shapes
-
----
-
-### Data Classes for UI State
-
-**When to Use:**
-- When UI state is always the same shape
-- When all fields are present in all states
-- When state is simple and uniform
-
-**Example:**
-```kotlin
-data class ProjectsUiState(
-    val searchQuery: String = "",
-    val selectedFilter: String = "all",
-    val visibleProjects: List<Project> = emptyList()
-)
-```
-
-**Advantages:**
-- Simpler for uniform state
-- Less boilerplate
-- Easy to update individual fields
-- Clear what fields exist
-
-**Disadvantages:**
-- No exhaustive handling
-- Can represent invalid states
-- Less explicit about state transitions
-
-**Appropriate For:**
-- Screens with simple, uniform state
-- Screens where all fields are always relevant
-- Screens without distinct modes
-
----
-
-### Comparison and Recommendation
-
-**Use Sealed Classes When:**
-- Screen has distinct modes (loading, success, error, empty)
-- Each mode carries different data
-- You want exhaustive handling
-- State transitions are important
-
-**Use Data Classes When:**
-- State is always the same shape
-- All fields are present in all states
-- State is simple and uniform
-- You prefer simplicity over exhaustive handling
-
-**Recommendation for This Project:**
-- **MVP:** Use data classes for simple screens (static content)
-- **Intermediate:** Use data classes for search/filter state (uniform shape)
-- **Advanced:** Use sealed classes if loading/error states are added (if dynamic data)
-
-**Example Decision:**
-- **Home Screen (static):** No state class needed
-- **Projects Screen (with search/filter):** Data class (searchQuery, selectedFilter, visibleProjects)
-- **Case Study Detail (static):** No state class needed
-- **Engineering Screen (static):** No state class needed
-
----
-
-## Lifecycle Concepts: Clear Distinctions
-
-### 1. Configuration Changes
-**What:** Device configuration changes that recreate the Activity
-**Examples:** Screen rotation, language change, theme change, multi-window mode
-**Behavior:** Activity is destroyed and recreated
-**State Survival:** ViewModel survives (by design)
-**Handling Needed:** ViewModel automatically survives, no special handling needed
-**Storage:** ViewModel retains state in memory
-
-**Example:**
-```kotlin
-// ViewModel survives configuration change
-class HomeViewModel : ViewModel() {
-    private val _uiState = MutableStateFlow(...)
-    // State survives rotation automatically
-}
-```
-
----
-
-### 2. Process Death
-**What:** System kills the entire application process (not just Activity)
-**Examples:** Low memory, system optimization, user swipes app away
-**Behavior:** Entire application process is killed, including ViewModel
-**State Survival:** ViewModel is destroyed
-**Handling Needed:** Use SavedStateHandle to restore state
-**Storage:** SavedStateHandle uses saved instance state (persisted by system)
-
-**Example:**
-```kotlin
-class HomeViewModel(
-    savedStateHandle: SavedStateHandle
-) : ViewModel() {
-    // Restore from SavedStateHandle
-    private val searchQuery: String = savedStateHandle["search_query"] ?: ""
-    
-    // Save to SavedStateHandle
-    fun onSearchQueryChanged(query: String) {
-        savedStateHandle["search_query"] = query
-    }
-}
-```
-
----
-
-### 3. SavedStateHandle
-**What:** A key-value map that survives process death
-**Scope:** ViewModel-scoped
-**Persistence:** Survives process death, not app uninstall
-**Capacity:** Limited (use for small amounts of data)
-**Use For:** Navigation arguments, search queries, filter selections, scroll position
-
-**Example:**
-```kotlin
-class ProjectsViewModel(
-    savedStateHandle: SavedStateHandle
-) : ViewModel() {
-    var searchQuery by savedStateHandle.saveable("search_query") { "" }
-    var selectedFilter by savedStateHandle.saveable("selected_filter") { "all" }
-}
-```
-
----
-
-### 4. Persistent Storage
-**What:** Long-term storage that survives app uninstall (if not cleared)
-**Examples:** Room database, DataStore, files
-**Scope:** Application-level
-**Persistence:** Survives process death, app restart, device restart
-**Capacity:** Large (can store significant data)
-**Use For:** User data, preferences, cached content, application data
-
-**Example:**
-```kotlin
-// DataStore for preferences
-class PreferencesManager(private val dataStore: DataStore<Preferences>) {
-    val themeMode: Flow<ThemeMode> = dataStore.data.map {
-        it[THEME_MODE_KEY] ?: ThemeMode.SYSTEM
-    }
-    
-    suspend fun setThemeMode(mode: ThemeMode) {
-        dataStore.edit { it[THEME_MODE_KEY] = mode }
-    }
-}
-```
-
----
-
-### Comparison Summary
-
-| Concept | Trigger | What Dies | What Survives | Storage Mechanism | Use For |
-|---------|---------|-----------|---------------|-------------------|---------|
-| Configuration Change | Rotation, theme | Activity | ViewModel | In-memory | Screen state |
-| Process Death | Low memory | Process, ViewModel | SavedStateHandle | System saved state | Navigation args, small UI state |
-| Persistent Storage | N/A | Nothing (unless cleared) | Everything | Database/DataStore | User data, preferences, content |
-
-**Key Insight:**
-- **Configuration Change:** ViewModel handles it automatically
-- **Process Death:** SavedStateHandle handles it (you must implement)
-- **Persistent Storage:** Database/DataStore handles it (you must implement)
-
-**Recommendation for This Project:**
-- **MVP:** Rely on ViewModel for configuration changes (automatic)
-- **Intermediate:** Add SavedStateHandle for search/filter state restoration
-- **Advanced:** Add DataStore only if persistent user-selected theme preference needed
-
----
+Screen composables receive their required content and callbacks
+without owning the NavController.
 
 ## Package Structure
 
-**Suggested Package Direction:**
-
-```
+```text
 com.example.portfolio/
 ├── MainActivity.kt
-├── app/
-├── navigation/
-├── data/
-│   └── model/          # Data classes for static content
+├── PortfolioApp.kt
+│
 ├── feature/
-│   ├── home/           # Home screen
-│   ├── education/      # Education screen
-│   ├── experience/     # Experience screen
-│   ├── projects/       # Projects screen + nested project screens
-│   └── about/          # About screen
-├── ui/
-│   ├── component/      # Reusable Composables
-│   └── theme/          # Theme (already exists)
-└── preferences/        # Theme preference management
+│   ├── data/
+│   │   ├── About.kt
+│   │   ├── EducationData.kt
+│   │   ├── ExperienceData.kt
+│   │   ├── HomeData.kt
+│   │   └── RecognitionData.kt
+│   │
+│   ├── models/
+│   │   ├── About.kt
+│   │   ├── Education.kt
+│   │   ├── JourneyMilestone.kt
+│   │   ├── Profile.kt
+│   │   ├── Recognition.kt
+│   │   ├── TopBar.kt
+│   │   ├── WorkExperience.kt
+│   │   └── WorkHighlight.kt
+│   │
+│   ├── navigation/
+│   │   ├── BottomNavItem.kt
+│   │   ├── BottomNavItems.kt
+│   │   ├── BottomNavigationBar.kt
+│   │   ├── ContactActions.kt
+│   │   ├── Destination.kt
+│   │   ├── PortfolioNavHost.kt
+│   │   └── TopLevelNavigation.kt
+│   │
+│   └── presentation/
+│       ├── HomeScreen.kt
+│       ├── EducationScreen.kt
+│       ├── ExperienceScreen.kt
+│       ├── ProjectsScreen.kt
+│       ├── AboutScreen.kt
+│       └── TopBarComposable.kt
+│
+└── ui/
+    └── theme/
+        ├── Color.kt
+        ├── Theme.kt
+        ├── Type.kt
+        ├── PortfolioScreenColors.kt
+        └── PortfolioThemeMode.kt
 ```
 
-**Do not create every package/file upfront unless needed by the current milestone.**
+## Package Responsibilities
 
-**Package Responsibilities:**
-- `data/model/` - Simple data classes for static portfolio content
-- `feature/` - Feature-oriented packages (home, education, experience, projects, about)
-- `ui/component/` - Reusable Composable components (extracted after demonstrated repetition)
-- `ui/theme/` - Theme, colors, typography, spacing, shapes
-- `navigation/` - Navigation Compose graph
-- `preferences/` - Theme preference management with DataStore
+### Application
 
-**Simplification Note:**
-- Many screens may not need ViewModels if content is static
-- Repository layer not needed for static portfolio data
-- Domain/use-case layers not needed for static data
-- Add layers only when they provide meaningful separation
+MainActivity is responsible for:
 
----
+- Initializing the application.
+- Restoring the saved theme preference.
+- Managing application-wide appearance state.
+- Updating persistent theme preferences.
+- Configuring edge-to-edge system bar appearance.
 
-## Static Content Architecture
+PortfolioApp is responsible for:
 
-**Principle:** Keep static portfolio content in simple Kotlin data classes. Do not introduce repositories or domain/use-case layers unless they solve an actual problem.
+- Owning the NavController.
+- Providing the application Scaffold.
+- Rendering the shared bottom navigation.
+- Observing the active navigation destination.
+- Passing application-level state and callbacks to the NavHost.
 
-**Static Data Examples:**
-- Education
-- Experience
-- Awards
-- Skills
-- Projects (Flow project data truth)
-- Engineering highlights
-- Contact
+### Data
 
-**Example:**
-```kotlin
-// data/model/Project.kt
-data class Project(
-    val id: String,
-    val title: String,
-    val subtitle: String,
-    val status: ProjectStatus,
-    val demoUrl: String?,
-    val playStoreUrl: String?,
-    val sourceUrl: String?,
-    val listingVerified: Boolean
-)
+The data package contains static portfolio content,
+including academic information, professional experience,
+recognition, skills and contact information.
 
-enum class ProjectStatus {
-    IN_PROGRESS,
-    PUBLISHED,
-    ARCHIVED
-}
+Content is represented through Kotlin models and collections.
 
-// Static data
-val flowProject = Project(
-    id = "flow",
-    title = "Flow",
-    subtitle = "Automatic Expense Tracker",
-    status = ProjectStatus.IN_PROGRESS,
-    demoUrl = null,
-    playStoreUrl = null,
-    sourceUrl = null,
-    listingVerified = false
-)
-```
+A repository is not required because the application
+does not fetch, synchronize or cache remote portfolio data.
 
-**When to Add Repository:**
-- Only if data needs to be fetched from remote source
-- Only if data needs to be transformed significantly
-- Only if data needs to be cached locally
+### Models
 
-**For This Project:**
-- Static content in data classes, no repository
-- Do not invent fake data (URLs, build percentages, achievements, metrics)
-- Flow project data truth must be preserved
+The models package defines structured portfolio information.
 
----
+Data classes represent content, while enums represent
+finite sets of supported values where appropriate.
 
-## Dependency Direction
+Models remain independent of screen-specific rendering logic.
 
-```
-UI Layer (Screens, ViewModels)
-    ↓ depends on
-Data Layer (Data Classes)
-```
+### Presentation
 
-**Principles:**
-- UI depends on Data, not vice versa
-- ViewModels depend on data classes
-- Data classes have no UI dependencies
-- Models are shared across layers
+The presentation package contains Compose screens
+and reusable UI components.
 
----
+Screens receive data and callbacks through parameters.
 
-## Data Flow
+Application-level state is managed outside individual screens,
+allowing presentation components to focus on rendering
+and forwarding user interactions.
 
-### Unidirectional Data Flow Example
+Local UI state, such as scroll position, remains within Compose.
 
-```
-User Action (Button Tap)
-    ↓
-Composable Event (onClick)
-    ↓
-ViewModel Function (onProjectClicked)
-    ↓
-Business Logic / State Update
-    ↓
-State Update (_uiState.value = newState)
-    ↓
-StateFlow Emits New State
-    ↓
-Composable Recomposes with New State
-    ↓
-UI Updates
-```
+### Navigation
 
-**Key Principles:**
-- State flows down (ViewModel → UI)
-- Events flow up (UI → ViewModel)
-- UI is immutable representation of state
-- ViewModel is single source of truth
+The navigation package contains:
 
----
+- Type-safe destination definitions.
+- Navigation graph configuration.
+- Bottom navigation models and components.
+- Shared top-level navigation behavior.
+- External contact actions.
+
+### Theme
+
+The theme package provides:
+
+- Material 3 theme configuration.
+- Light and dark color palettes.
+- Shared screen color definitions.
+- Typography resources.
+- Supported appearance preferences.
 
 ## Navigation Architecture
 
-### Navigation Compose Structure
+Navigation Compose manages five top-level destinations:
 
-```kotlin
-@Composable
-fun PortfolioNavGraph() {
-    val navController = rememberNavController()
-    
-    NavHost(navController, startDestination = "home") {
-        // Primary destinations (5, in order)
-        composable("home") { HomeScreen(...) }
-        composable("education") { EducationScreen(...) }
-        composable("experience") { ExperienceScreen(...) }
-        composable("projects") { ProjectsScreen(...) }
-        composable("about") { AboutScreen(...) }
-        
-        // Nested project destinations (generic projectId)
-        composable("project/{projectId}") {
-            ProjectDetailScreen(
-                projectId = it.arguments?.getString("projectId") ?: "flow"
-            )
-        }
-        composable("project/{projectId}/demo") {
-            ProjectDemoStatusScreen(
-                projectId = it.arguments?.getString("projectId") ?: "flow"
-            )
-        }
-    }
-}
+1. Home
+2. Education
+3. Experience
+4. Projects
+5. About
+
+Home is the start destination.
+
+```mermaid
+flowchart TD
+    A[PortfolioNavHost] --> H[Home]
+    A --> E[Education]
+    A --> X[Experience]
+    A --> P[Projects]
+    A --> B[About]
+
+    H -->|Explore my work| X
+    H -->|Education link| E
+    H -->|Featured project| P
+    H -->|Toolkit and contact links| B
+    E -->|See the work that followed| X
+
+    B -->|Email| M[Email application]
+    B -->|Phone| D[Phone dialer]
+    B -->|LinkedIn| L[Browser or LinkedIn]
 ```
 
-**Navigation Behavior:**
-- launchSingleTop for primary tab navigation
-- Save/restore state between primary destinations
-- Preserve scroll position independently for each primary destination
-- Selecting currently active tab is a no-op
-- System Back from non-Home primary tab returns Home
-- System Back from Home exits
-- Nested project Detail Back returns to entry origin
-- Demo Back returns to project Detail
-- Explicit "Back to Projects" clears nested flow and selects Projects
-- Predictive back follows equivalent behavior
+The arrows between screens represent navigation actions,
+not independent navigation graphs.
 
-**Do not pass NavController deep into screen composables. Screens should expose navigation callbacks.**
+### Type-Safe Destinations
 
-**Bottom Navigation Integration:**
-- 5-item floating bottom navigation
-- Wrap NavHost in Scaffold with BottomNavigation
-- Use `navController.currentBackStackEntry` to track current destination
-- Update selected item in BottomNavigation
+Destinations are represented by a sealed Kotlin interface
+with serializable destination objects.
 
----
+This avoids manually constructing string-based routes
+and makes destination references type-safe.
 
-## State Management Approach
+### Top-Level Navigation
 
-### UI State Pattern
+A shared NavHostController extension centralizes
+top-level navigation behavior.
 
-**Data Class for State (Simple Cases):**
-```kotlin
-data class ProjectsUiState(
-    val searchQuery: String = "",
-    val selectedFilter: String = "all",
-    val visibleProjects: List<CaseStudy> = emptyList()
-)
+The implementation uses:
+
+- `popUpTo` with the graph's start destination.
+- `saveState` to retain destination state.
+- `launchSingleTop` to avoid duplicate top entries.
+- `restoreState` to restore previously saved state.
+- An active-destination check to avoid unnecessary navigation.
+
+The intended back behavior from a non-Home top-level
+destination is to return to Home.
+
+### Destination Selection
+
+The selected bottom navigation item is derived from
+the current navigation back stack entry.
+
+There is no separate mutable selected-tab index.
+
+This prevents the bottom navigation indicator from
+becoming independent of the actual navigation destination.
+
+### Navigation Callbacks
+
+Screens expose callbacks for navigation actions rather
+than receiving the NavController directly.
+
+This reduces coupling between presentation components
+and navigation infrastructure.
+
+## State Management
+
+The application uses Compose state and state hoisting.
+
+The primary application-level mutable state is
+the selected appearance preference.
+
+Navigation state is owned by the NavController.
+
+Static portfolio content does not require a separate
+screen state container or ViewModel.
+
+### State and Event Flow
+
+```mermaid
+flowchart TD
+    A[User interaction] --> B[Composable callback]
+    B --> C[State owner]
+    C --> D[Updated state]
+    D --> E[Compose recomposition]
+    E --> F[Updated UI]
 ```
 
-**ViewModel StateFlow:**
-```kotlin
-private val _uiState = MutableStateFlow(ProjectsUiState())
-val uiState: StateFlow<ProjectsUiState> = _uiState.asStateFlow()
+State flows down through composable parameters,
+while user events flow up through callbacks.
+
+This follows unidirectional data flow without introducing
+unnecessary state-management abstractions.
+
+## Theme Management
+
+The application supports three appearance preferences:
+
+- SYSTEM
+- LIGHT
+- DARK
+
+The selected preference is distinct from the resolved
+visual appearance.
+
+When SYSTEM is selected, the application follows the
+device's system theme.
+
+LIGHT and DARK explicitly select their corresponding palettes.
+
+### Theme Persistence
+
+SharedPreferences stores the selected theme mode.
+
+MainActivity restores the preference during application startup.
+
+The preference is updated whenever the user changes the theme
+through the shared top bar or About screen.
+
+An invalid or unavailable preference falls back to the
+configured default.
+
+```mermaid
+flowchart TD
+    A[Application startup] --> B[Read SharedPreferences]
+    B --> C[Resolve theme preference]
+    C --> D[Apply PortfolioTheme]
+    D --> E[Render application]
+    E --> F[User changes theme]
+    F --> G[Update Compose state]
+    G --> H[Persist preference]
+    G --> D
 ```
 
-**Composable Collection:**
-```kotlin
-val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-```
+Theme preferences survive normal application restarts.
 
-**Separation of Source Data:**
-```kotlin
-class ProjectsViewModel : ViewModel() {
-    // Source data (static, not duplicated in UI state)
-    private val allCaseStudies = CaseStudyData.allCaseStudies
-    
-    // UI state (derived from source data)
-    private val _uiState = MutableStateFlow(ProjectsUiState())
-    val uiState: StateFlow<ProjectsUiState> = _uiState.asStateFlow()
-    
-    fun onSearchQueryChanged(query: String) {
-        _uiState.update { currentState ->
-            currentState.copy(
-                searchQuery = query,
-                visibleProjects = filterProjects(query, currentState.selectedFilter)
-            )
-        }
-    }
-    
-    private fun filterProjects(query: String, filter: String): List<CaseStudy> {
-        return allCaseStudies.filter { /* filter logic */ }
-    }
-}
-```
+Clearing application data or uninstalling the application
+normally removes its local preferences.
 
-**Why This Pattern:**
-- Type-safe state
-- Explicit state structure
-- Immutable state
-- Lifecycle-aware collection
-- Source data not duplicated in UI state
+## Design System
 
----
+The visual implementation is based on the project's
+Figma design, with intentional adjustments during development.
 
-## Testing Strategy
+Shared design elements include:
 
-### Phase 1 (MVP): No Testing
-- Focus on implementation first
-- Testing added in later milestones
+- Light and dark color palettes.
+- Inter typography.
+- Roboto Mono supporting labels.
+- Consistent card shapes and borders.
+- Reusable top bar.
+- Custom floating bottom navigation.
+- Reusable project showcase.
+- Theme-aware icons and visual accents.
 
-### Phase 2 (Intermediate): Testing with Existing Dependencies
-- Use existing JUnit 4 for unit tests
-- Use existing Compose testing for UI tests
-- Prefer fake implementations over mocks
+Compose previews support visual development and inspection
+of screens and individual UI components.
 
-### Phase 3 (Advanced): Additional Testing Tools (Conditional)
-- Add coroutine testing dependencies if needed
-- Add MockK and Turbine only if fakes insufficient
+## External Android Integration
 
-**Tools:**
-- JUnit 4 (already present)
-- Compose UI Testing (already present)
-- MockK (optional, if needed)
-- Turbine (optional, if needed)
+The About screen provides contact actions through
+implicit Android intents.
 
----
+- Email opens a compatible email application.
+- Phone opens the system dialer.
+- LinkedIn opens a compatible browser or application.
+
+Contact actions are handled outside individual contact-row
+composables.
+
+Unavailable intent handlers are handled gracefully.
 
 ## Architecture Trade-offs
 
-### Decision: Single Module vs Multi-Module
-**Choice:** Single module
-**Why:**
-- Simpler for portfolio app
-- Faster build times
-- Easier to understand
-- Multi-module adds complexity without clear benefit for this scale
+The application intentionally does not introduce:
 
-### Decision: Repository Pattern
-**Choice:** Use only when meaningful separation exists
-**Why:**
-- For static portfolio data, repository is overkill
-- For offline-first with sync, repository is valuable
-- Don't add abstraction without need
+- ViewModel and StateFlow-based screen architecture.
+- Repository or domain/use-case layers.
+- Room database.
+- Retrofit networking.
+- Hilt dependency injection.
+- Multi-module architecture.
+- Background synchronization.
 
-### Decision: Data Class vs Sealed Class for UI State
-**Choice:** Data class for simple uniform state
-**Why:**
-- Simpler for search/filter state
-- Less boilerplate
-- Sealed classes only if distinct modes needed
+These technologies are valuable when their corresponding
+requirements exist.
 
-### Decision: Static Content in Data Classes
-**Choice:** Simple data classes, no repository
-**Why:**
-- No data fetching or transformation needed
-- No need for abstraction layers
-- Add repository only if remote data or transformation needed
+For a predominantly static portfolio application,
+introducing them would increase complexity without
+providing proportional benefits.
 
-### Decision: Feature-Oriented Package Structure
-**Choice:** Feature packages (home, education, experience, projects, about)
-**Why:**
-- Clear feature boundaries
-- Easier to navigate
-- Scales better than UI-centric packages
-- Aligns with feature development
+## Validation
 
-### Decision: Reusable Components Extracted After Repetition
-**Choice:** Extract components only after demonstrated repetition
-**Why:**
-- Avoids premature abstraction
-- Components extracted based on actual need
-- Simpler initial implementation
-- Reduces unnecessary complexity
+The application includes Compose previews for visual inspection.
 
-### Decision: DataStore for Theme Preference
-**Choice:** DataStore for SYSTEM/LIGHT/DARK theme preference
-**Why:**
-- Persistent user state requires DataStore
-- System theme support requires Android integration
-- Modern replacement for SharedPreferences
-- Required for MVP theme preference
+Functional validation focuses on:
+
+- Navigation between all five destinations.
+- Bottom navigation selection.
+- Back stack behavior.
+- Destination and scroll-state restoration.
+- Light, Dark and System appearance preferences.
+- Theme persistence across application restarts.
+- External contact actions.
+- Content scrolling and layout consistency.
+
+This document does not claim comprehensive automated
+test coverage or production certification.
+
+## Scope
+
+Portfolio is a personal Android project designed to
+demonstrate practical Android development skills.
+
+The application does not require a backend, authentication,
+remote data synchronization or Play Store distribution.
