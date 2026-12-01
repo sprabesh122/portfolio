@@ -27,3 +27,11 @@ secrets.properties
 # Generated application binaries
 *.apk
 *.aab
+
+# Local AI development tools
+.devin/
+
+# Internal project planning and learning documentation
+/IMPLEMENTATION_PROGRESS.md
+/LEARNING_ROADMAP.md
+/PROJECT_PLAN.md
